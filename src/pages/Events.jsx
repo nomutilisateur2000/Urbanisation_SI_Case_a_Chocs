@@ -1,6 +1,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Sidebar from "../components/Sidebar";
+import LocationMap from "../components/LocationMap";
 
 import {
   Search,
@@ -24,10 +25,11 @@ import {
   Tooltip,
 } from "recharts";
 
-import { 
-  subscribeToEventStats, 
+import {
+  subscribeToEventStats,
   subscribeToHourlyStats,
-  subscribeToDailyStats
+  subscribeToDailyStats,
+  subscribeToLocationStats,
 } from "../services/statisticsService";
 
 import "./Events.css";
@@ -53,6 +55,9 @@ function Events() {
   const [hourlyStats, setHourlyStats] = useState([]);
   const [chartsLoading, setChartsLoading] = useState(false);
   const [chartsError, setChartsError] = useState(null);
+  const [locationStats, setLocationStats] = useState([]);
+  const [locationLoading, setLocationLoading] = useState(false);
+  const [locationError, setLocationError] = useState(null);
 
   // Événement actuellement sélectionné
   const [selectedEvent, setSelectedEvent] = useState(null);
@@ -142,6 +147,34 @@ useEffect(() => {
     unsubscribe();
   };
 }, []);
+
+useEffect(() => {
+  const eventId = selectedEvent?.eventId;
+
+  if (!eventId) {
+    setLocationStats([]);
+    setLocationLoading(false);
+    return;
+  }
+
+  setLocationStats([]);
+  setLocationLoading(true);
+  setLocationError(null);
+
+  const unsubscribe = subscribeToLocationStats(
+    eventId,
+    (data) => {
+      setLocationStats(data);
+      setLocationLoading(false);
+    },
+    (error) => {
+      setLocationError(error.message);
+      setLocationLoading(false);
+    }
+  );
+
+  return () => unsubscribe();
+}, [selectedEvent?.eventId]);
 
 
   // Statistiques globales
@@ -429,6 +462,14 @@ useEffect(() => {
                   )}
                 </div>
 
+                <section className="stats-section">
+                  <h2>Répartition géographique</h2>
+
+                  <LocationMap
+                    locationStats={locationStats}
+                  />
+                </section>
+
               </div>
             )}
 
@@ -690,6 +731,7 @@ useEffect(() => {
             </div>
 
           </section>
+        
 
         </div>
       </main>

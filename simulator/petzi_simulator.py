@@ -110,7 +110,7 @@ if __name__ == "__main__":
                  "role":"customer",
                  "firstName":"Jane",
                  "lastName":"Doe",
-                 "postcode":"1234"
+                 "postcode":"2000"
               }
            }
         }

@@ -1,0 +1,40 @@
+
+.location-map-container {
+  width: 100%;
+  margin-top: 20px;
+}
+
+.location-map {
+  width: 100%;
+  height: 600px;
+  border-radius: 12px;
+  z-index: 1;
+}
+
+.location-map-legend {
+  margin-top: 15px;
+  padding: 12px;
+  background: #fff;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.legend-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin-top: 10px;
+}
+
+.legend-items span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-items i {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+}
