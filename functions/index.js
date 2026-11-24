@@ -207,6 +207,17 @@ function getSalesPeriods(date) {
 // 5. TRAITEMENT ET AGRÉGATION DU BILLET
 // =====================================================
 
+function getBuyerPostcode(ticket) {
+  const postcode = String(ticket.buyer?.postcode || "").trim();
+
+  // On considère uniquement les codes postaux suisses à 4 chiffres
+  if (!/^\d{4}$/.test(postcode)) {
+    return null;
+  }
+
+  return postcode;
+}
+
 async function handleTicketCreated(payload) {
   const ticket = normalizeTicket(payload);
 
@@ -237,6 +248,14 @@ async function handleTicketCreated(payload) {
 
   const eventId = ticket.eventId;
   const currency = ticket.price.currency;
+
+  const buyerPostcode = getBuyerPostcode(ticket);
+
+  const locationStatsRef = buyerPostcode
+  ? db
+      .collection("eventLocationStats")
+      .doc(`${eventId}_${buyerPostcode}`)
+  : null;
 
   // Référence des statistiques événement
   const eventStatsRef = db
@@ -380,6 +399,20 @@ async function handleTicketCreated(payload) {
       updatedAt:
         admin.firestore.FieldValue.serverTimestamp(),
     }, { merge: true });
+
+    // 6. Statistiques géographiques par code postal
+    if (locationStatsRef && ticket.buyer.role === "customer") {
+      transaction.set(locationStatsRef, {
+        eventId,
+        postcode: buyerPostcode,
+
+        ticketCount:
+          admin.firestore.FieldValue.increment(1),
+
+        updatedAt:
+          admin.firestore.FieldValue.serverTimestamp(),
+      }, { merge: true });
+    }
 
     return { duplicate: false };
   });

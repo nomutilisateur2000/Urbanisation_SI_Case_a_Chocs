@@ -118,3 +118,37 @@ export function subscribeToHourlyStats(eventId, callback, onError) {
     }
   );
 }
+
+//Récupération des donneés de localisation
+export function subscribeToLocationStats(
+  eventId,
+  callback,
+  onError
+) {
+  const statsRef = collection(db, "eventLocationStats");
+
+  const q = query(
+    statsRef,
+    where("eventId", "==", eventId)
+  );
+
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const data = snapshot.docs.map((doc) => ({
+        id: doc.id,
+        ...doc.data(),
+      }));
+
+      callback(data);
+    },
+    (error) => {
+      console.error(
+        "Erreur statistiques géographiques :",
+        error
+      );
+
+      if (onError) onError(error);
+    }
+  );
+}

@@ -27,16 +27,6 @@ function Sidebar() {
           <CalendarDays size={20} />
           <span>Événements</span>
         </NavLink>
-
-        <NavLink to="/tickets" className="nav-link">
-          <Ticket size={20} />
-          <span>Billetterie</span>
-        </NavLink>
-
-        <NavLink to="/analytics" className="nav-link">
-          <ChartNoAxesCombined size={20} />
-          <span>Analyses</span>
-        </NavLink>
       </nav>
     </aside>
   );
