@@ -3,9 +3,7 @@ import Sidebar from "../components/Sidebar";
 
 import {
   Ticket,
-  ShoppingCart,
   Banknote,
-  Users,
   CalendarDays,
   Lightbulb,
   TrendingUp,
@@ -61,26 +59,16 @@ function Dashboard() {
     const result = statistics.reduce(
       (acc, event) => ({
         tickets: acc.tickets + (Number(event.totalTickets) || 0),
-        transactions:
-          acc.transactions +
-          (Number(event.totalTransactions) || 0),
         revenue:
           acc.revenue + (Number(event.totalRevenue) || 0),
       }),
       {
         tickets: 0,
-        transactions: 0,
         revenue: 0,
       }
     );
 
-    return {
-      ...result,
-      averageBasket:
-        result.transactions > 0
-          ? result.tickets / result.transactions
-          : 0,
-    };
+    return result;
   }, [statistics]);
 
   // Classement des événements
@@ -170,24 +158,10 @@ if (error) {
           />
 
           <StatCard
-            icon={<ShoppingCart />}
-            title="Transactions"
-            value={formatNumber(totals.transactions)}
-            color="green"
-          />
-
-          <StatCard
             icon={<Banknote />}
             title="Recettes totales"
             value={formatCurrency(totals.revenue)}
             color="orange"
-          />
-
-          <StatCard
-            icon={<Users />}
-            title="Billets / transaction"
-            value={totals.averageBasket.toFixed(2)}
-            color="blue"
           />
 
         </section>
@@ -324,8 +298,6 @@ if (error) {
                         {event.eventName || event.eventId}
                       </strong>
                       <span>
-                        {formatNumber(event.totalTransactions || 0)}
-                        {" "}transactions
                       </span>
                     </div>
 

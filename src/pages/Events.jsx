@@ -10,11 +10,25 @@ import {
   ArrowUpDown,
   Music,
   ArrowLeft,
-  ReceiptText,
-  TrendingUp,
 } from "lucide-react";
 
-import { subscribeToEventStats } from "../services/statisticsService";
+import {
+  ResponsiveContainer,
+  LineChart,
+  Line,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+} from "recharts";
+
+import { 
+  subscribeToEventStats, 
+  subscribeToHourlyStats,
+  subscribeToDailyStats
+} from "../services/statisticsService";
 
 import "./Events.css";
 
@@ -35,26 +49,100 @@ function Events() {
 
   const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState("tickets");
+  const [dailyStats, setDailyStats] = useState([]);
+  const [hourlyStats, setHourlyStats] = useState([]);
+  const [chartsLoading, setChartsLoading] = useState(false);
+  const [chartsError, setChartsError] = useState(null);
 
   // Événement actuellement sélectionné
   const [selectedEvent, setSelectedEvent] = useState(null);
 
   // Récupération des statistiques depuis Firestore
-  useEffect(() => {
-    const unsubscribe = subscribeToEventStats(
-      (data) => {
-        setEvents(data);
-        setLoading(false);
-        setError(null);
-      },
-      (err) => {
-        setError(err.message);
-        setLoading(false);
-      }
-    );
+  
+useEffect(() => {
+  const eventId = selectedEvent?.eventId;
 
-    return () => unsubscribe();
-  }, []);
+  if (!eventId) {
+    setDailyStats([]);
+    setHourlyStats([]);
+    setChartsLoading(false);
+    return;
+  }
+
+  setDailyStats([]);
+  setHourlyStats([]);
+  setChartsLoading(true);
+  setChartsError(null);
+
+  let dailyLoaded = false;
+  let hourlyLoaded = false;
+  let active = true;
+
+  const checkLoading = () => {
+    if (dailyLoaded && hourlyLoaded && active) {
+      setChartsLoading(false);
+    }
+  };
+
+  const unsubscribeDaily = subscribeToDailyStats(
+    eventId,
+    (data) => {
+      if (!active) return;
+
+      setDailyStats(data);
+      dailyLoaded = true;
+      checkLoading();
+    },
+    (error) => {
+      if (!active) return;
+      setChartsError(error.message);
+      setChartsLoading(false);
+    }
+  );
+
+  const unsubscribeHourly = subscribeToHourlyStats(
+    eventId,
+    (data) => {
+      if (!active) return;
+
+      setHourlyStats(data);
+      hourlyLoaded = true;
+      checkLoading();
+    },
+    (error) => {
+      if (!active) return;
+      setChartsError(error.message);
+      setChartsLoading(false);
+    }
+  );
+
+  return () => {
+    active = false;
+    unsubscribeDaily();
+    unsubscribeHourly();
+  };
+}, [selectedEvent?.eventId]);
+
+useEffect(() => {
+  const unsubscribe = subscribeToEventStats(
+    (data) => {
+      console.log("Événements récupérés :", data);
+      setEvents(data);
+      setLoading(false);
+      setError(null);
+    },
+    (error) => {
+      console.error("Erreur récupération événements :", error);
+      setError(error.message);
+      setLoading(false);
+    }
+  );
+
+  return () => {
+    unsubscribe();
+  };
+}, []);
+
 
   // Statistiques globales
   const totals = useMemo(() => {
@@ -148,11 +236,6 @@ function Events() {
 
     const tickets = Number(event.totalTickets) || 0;
     const revenue = Number(event.totalRevenue) || 0;
-    const transactions = Number(event.totalTransactions) || 0;
-
-    const averageBasket =
-      transactions > 0 ? revenue / transactions : 0;
-
     return (
       <div className="app-layout">
         <Sidebar />
@@ -217,30 +300,6 @@ function Events() {
                 </strong>
               </div>
 
-              <div className="details-stat-card">
-                <div className="detail-stat-icon orange">
-                  <TrendingUp size={22} />
-                </div>
-
-                <span>Panier moyen</span>
-
-                <strong>
-                  {formatCurrency(averageBasket)}
-                </strong>
-              </div>
-
-              <div className="details-stat-card">
-                <div className="detail-stat-icon blue">
-                  <ReceiptText size={22} />
-                </div>
-
-                <span>Transactions</span>
-
-                <strong>
-                  {formatNumber(transactions)}
-                </strong>
-              </div>
-
             </section>
 
             {/* Analyse */}
@@ -254,16 +313,125 @@ function Events() {
                 </div>
               </div>
 
+              
+            {chartsLoading ? (
               <div className="details-placeholder">
-                <TrendingUp size={38} />
-
-                <h3>Analyse des ventes</h3>
-
-                <p>
-                  Les graphiques d'évolution des billets vendus
-                  et des recettes seront intégrés dans cet espace.
-                </p>
+                <p>Chargement des graphiques...</p>
               </div>
+            ) : chartsError ? (
+              <div className="details-placeholder error">
+                <p>Erreur : {chartsError}</p>
+              </div>
+            ) : (
+              <div className="charts-container">
+
+                {/* GRAPHIQUE 1 : BILLETS VENDUS */}
+                <div className="chart-card">
+                  <div className="chart-heading">
+                    <div>
+                      <h3>Évolution des ventes</h3>
+                      <p>Nombre de billets vendus par jour</p>
+                    </div>
+                    <Ticket size={22} />
+                  </div>
+
+                  {dailyStats.length > 0 ? (
+                    <ResponsiveContainer width="100%" height={300}>
+                      <LineChart data={dailyStats}>
+                        <CartesianGrid strokeDasharray="3 3" />
+                        <XAxis dataKey="date" />
+                        <YAxis allowDecimals={false} />
+                        <Tooltip />
+                        <Line
+                          type="monotone"
+                          dataKey="tickets"
+                          name="Billets vendus"
+                          stroke="#805ad5"
+                          strokeWidth={3}
+                          dot={{ r: 4 }}
+                          activeDot={{ r: 6 }}
+                        />
+                      </LineChart>
+                    </ResponsiveContainer>
+                  ) : (
+                    <p className="chart-empty">
+                      Aucune vente quotidienne disponible.
+                    </p>
+                  )}
+                </div>
+
+                {/* GRAPHIQUE 2 : RECETTES */}
+                <div className="chart-card">
+                  <div className="chart-heading">
+                    <div>
+                      <h3>Évolution des recettes</h3>
+                      <p>Chiffre d'affaires par jour</p>
+                    </div>
+                    <Banknote size={22} />
+                  </div>
+
+                  {dailyStats.length > 0 ? (
+                    <ResponsiveContainer width="100%" height={300}>
+                      <BarChart data={dailyStats}>
+                        <CartesianGrid strokeDasharray="3 3" />
+                        <XAxis dataKey="date" />
+                        <YAxis />
+                        <Tooltip
+                          formatter={(value) => [
+                            formatCurrency(Number(value)),
+                            "Recettes",
+                          ]}
+                        />
+                        <Bar
+                          dataKey="revenue"
+                          name="Recettes"
+                          fill="#38a169"
+                          radius={[6, 6, 0, 0]}
+                        />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  ) : (
+                    <p className="chart-empty">
+                      Aucune recette quotidienne disponible.
+                    </p>
+                  )}
+                </div>
+
+                {/* GRAPHIQUE 3 : RÉPARTITION HORAIRE */}
+                <div className="chart-card chart-card-full">
+                  <div className="chart-heading">
+                    <div>
+                      <h3>Répartition horaire des ventes</h3>
+                      <p>Nombre de billets vendus selon l'heure d'achat</p>
+                    </div>
+                    <CalendarDays size={22} />
+                  </div>
+
+                  {hourlyStats.length > 0 ? (
+                    <ResponsiveContainer width="100%" height={300}>
+                      <BarChart data={hourlyStats}>
+                        <CartesianGrid strokeDasharray="3 3" />
+                        <XAxis dataKey="hour" />
+                        <YAxis allowDecimals={false} />
+                        <Tooltip />
+                        <Bar
+                          dataKey="tickets"
+                          name="Billets vendus"
+                          fill="#4299e1"
+                          radius={[6, 6, 0, 0]}
+                        />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  ) : (
+                    <p className="chart-empty">
+                      Aucune donnée horaire disponible.
+                    </p>
+                  )}
+                </div>
+
+              </div>
+            )}
+
             </section>
 
           </div>
@@ -416,7 +584,6 @@ function Events() {
                       <th>Événement</th>
                       <th>Billets vendus</th>
                       <th>Recettes</th>
-                      <th>Panier moyen</th>
                       <th>Part des recettes</th>
                       <th></th>
                     </tr>
@@ -427,16 +594,8 @@ function Events() {
                       const tickets =
                         Number(event.totalTickets) || 0;
 
-                      const transactions =
-                        Number(event.totalTransactions) || 0;
-
                       const revenue =
                         Number(event.totalRevenue) || 0;
-
-                      const averageBasket =
-                        transactions > 0
-                          ? revenue / transactions
-                          : 0;
 
                       const revenuePercentage =
                         totals.revenue > 0
@@ -492,10 +651,6 @@ function Events() {
                             <strong className="revenue-value">
                               {formatCurrency(revenue)}
                             </strong>
-                          </td>
-
-                          <td>
-                            {formatCurrency(averageBasket)}
                           </td>
 
                           <td>

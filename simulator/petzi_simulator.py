@@ -82,10 +82,10 @@ if __name__ == "__main__":
                  "type":"online_presale",
                  "title":"Test To Delete",
                  "category":"Prélocation",
-                 "eventId":54694,
+                 "eventId":54684,
                  "event":"Test To Delete",
                  "cancellationReason":"",
-                 "generatedAt": "2024-09-04T10:21:21.925529+00:00",
+                 "generatedAt": "2024-12-04T08:00:00.000000+00:00",
                  "sessions":[
                     {
                        "name":"Test To Delete",
