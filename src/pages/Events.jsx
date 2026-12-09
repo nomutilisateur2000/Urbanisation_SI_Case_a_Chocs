@@ -32,6 +32,10 @@ import {
   subscribeToLocationStats,
 } from "../services/statisticsService";
 
+import {
+  subscribeToGlobalLocationStats
+} from "../services/geoService"
+
 import "./Events.css";
 
 const formatNumber = (value) =>
@@ -175,6 +179,25 @@ useEffect(() => {
 
   return () => unsubscribe();
 }, [selectedEvent?.eventId]);
+
+// Statistiques géographiques globales
+const [globalLocationStats, setGlobalLocationStats] = useState([]);
+
+useEffect(() => {
+  const unsubscribe = subscribeToGlobalLocationStats(
+    (data) => {
+      setGlobalLocationStats(data);
+    },
+    (error) => {
+      console.error(
+        "Erreur statistiques géographiques globales :",
+        error
+      );
+    }
+  );
+
+  return () => unsubscribe();
+}, []);
 
 
   // Statistiques globales
@@ -731,8 +754,18 @@ useEffect(() => {
             </div>
 
           </section>
-        
+          <section className="stats-section">
+            <h2>Répartition géographique globale</h2>
 
+            <p>
+              Nombre de billets vendus par commune,
+              tous événements confondus.
+            </p>
+
+            <LocationMap
+              locationStats={globalLocationStats}
+            />
+          </section>
         </div>
       </main>
     </div>

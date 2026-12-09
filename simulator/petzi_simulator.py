@@ -80,9 +80,9 @@ if __name__ == "__main__":
               "ticket":{
                  "number":"XXXX2941J6SABA",
                  "type":"online_presale",
-                 "title":"Test To Delete",
+                 "title":"Test To Delete2",
                  "category":"Prélocation",
-                 "eventId":54684,
+                 "eventId":54694,
                  "event":"Test To Delete",
                  "cancellationReason":"",
                  "generatedAt": "2024-12-04T08:00:00.000000+00:00",
@@ -110,7 +110,7 @@ if __name__ == "__main__":
                  "role":"customer",
                  "firstName":"Jane",
                  "lastName":"Doe",
-                 "postcode":"2000"
+                 "postcode":"2300"
               }
            }
         }

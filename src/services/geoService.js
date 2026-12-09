@@ -1,4 +1,11 @@
 
+import {
+  collection,
+  onSnapshot,
+} from "firebase/firestore";
+
+import { db } from "../firestore/config";
+
 /**
  * Répartit les billets par commune à partir des codes postaux.
  */
@@ -50,3 +57,28 @@ export function aggregateLocationStatsByMunicipality(
     };
   });
 }
+
+/**
+ * Statistiques géographiques de tous les événements.
+ */
+export function subscribeToGlobalLocationStats(
+  callback,
+  onError
+) {
+  const statsRef = collection(db, "eventLocationStats");
+
+  return onSnapshot(
+    statsRef,
+    (snapshot) => {
+      const data = snapshot.docs.map((doc) => ({
+        id: doc.id,
+        ...doc.data(),
+      }));
+
+      callback(data);
+    },
+    onError
+  );
+}
+
+

@@ -21,12 +21,12 @@ function getColor(value, max) {
 
   const ratio = value / max;
 
-  if (ratio > 0.8) return "#800026";
-  if (ratio > 0.6) return "#BD0026";
-  if (ratio > 0.4) return "#E31A1C";
-  if (ratio > 0.2) return "#FC4E2A";
+  if (ratio > 0.8) return "#581C87";
+  if (ratio > 0.6) return "#9333EA";
+  if (ratio > 0.4) return "#C084FC";
+  if (ratio > 0.2) return "#E9D5FF";
 
-  return "#FD8D3C";
+  return "#F3E8FF";
 }
 
 export default function LocationMap({ locationStats = [] }) {
@@ -149,10 +149,10 @@ export default function LocationMap({ locationStats = [] }) {
 
         <div className="legend-items">
           <span><i style={{ background: "#eeeeee" }} /> 0</span>
-          <span><i style={{ background: "#FD8D3C" }} /> Faible</span>
-          <span><i style={{ background: "#FC4E2A" }} /> Moyen</span>
-          <span><i style={{ background: "#E31A1C" }} /> Élevé</span>
-          <span><i style={{ background: "#800026" }} /> Très élevé</span>
+          <span><i style={{ background: "#E9D5FF" }} /> Faible</span>
+          <span><i style={{ background: "#C084FC" }} /> Moyen</span>
+          <span><i style={{ background: "#9333EA" }} /> Élevé</span>
+          <span><i style={{ background: "#581C87" }} /> Très élevé</span>
         </div>
       </div>
 
