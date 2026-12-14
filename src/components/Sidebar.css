@@ -7,6 +7,9 @@
   padding: 28px 20px;
   box-sizing: border-box;
   flex-shrink: 0;
+
+  display: flex;
+  flex-direction: column;
 }
 
 .sidebar-brand {
@@ -50,6 +53,46 @@
   color: white;
 }
 
+/* =========================================
+   BOUTON DÉCONNEXION
+========================================= */
+
+.sidebar-bottom {
+  margin-top: auto;
+  padding-top: 20px;
+  border-top: 1px solid #303340;
+}
+
+.sidebar-logout {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  padding: 12px 14px;
+
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+
+  color: #b8bac5;
+  font-size: 14px;
+  font-family: inherit;
+  text-align: left;
+
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+
+.sidebar-logout:hover {
+  background: rgba(220, 60, 60, 0.12);
+  color: #ff7373;
+}
+
+/* =========================================
+   RESPONSIVE
+========================================= */
+
 @media (max-width: 768px) {
   .sidebar {
     width: 100%;
@@ -67,6 +110,16 @@
   }
 
   .nav-link {
+    padding: 10px;
+  }
+
+  .sidebar-bottom {
+    margin-top: 15px;
+    padding-top: 12px;
+  }
+
+  .sidebar-logout {
+    width: auto;
     padding: 10px;
   }
 }
