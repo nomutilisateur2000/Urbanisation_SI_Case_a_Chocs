@@ -17,9 +17,13 @@ import {
   YAxis,
   Tooltip,
   CartesianGrid,
+  Legend,
 } from "recharts";
 
-import { subscribeToEventStats } from "../services/statisticsService";
+import {
+  subscribeToEventStats,
+  subscribeToMonthlyStats,
+} from "../services/statisticsService";
 
 import "./Dashboard.css";
 
@@ -33,15 +37,54 @@ const formatCurrency = (value) =>
     maximumFractionDigits: 2,
   }).format(value);
 
+const formatBasket = (tickets, orders) =>
+  orders > 0
+    ? `${new Intl.NumberFormat("fr-CH", {
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1,
+      }).format(tickets / orders)} billets / commande`
+    : "—";
+
+const monthLabels = [
+  "Jan",
+  "Fév",
+  "Mar",
+  "Avr",
+  "Mai",
+  "Juin",
+  "Juil",
+  "Août",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Déc",
+];
+
+const previousYearDemoTickets = [
+  42, 55, 48, 63, 76, 82, 91, 105, 97, 88, 72, 120,
+];
+
 function Dashboard() {
   const [statistics, setStatistics] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [lastSyncedAt, setLastSyncedAt] = useState(null);
+  const [currentYearStats, setCurrentYearStats] = useState([]);
+  const [previousYearStats, setPreviousYearStats] = useState([]);
+  const [monthlyLoading, setMonthlyLoading] = useState(true);
+  const [monthlyError, setMonthlyError] = useState(null);
+  const currentYear = Number(
+    new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Europe/Zurich",
+      year: "numeric",
+    }).format(new Date())
+  );
 
   useEffect(() => {
     const unsubscribe = subscribeToEventStats(
       (data) => {
         setStatistics(data);
+        setLastSyncedAt(new Date());
         setLoading(false);
         setError(null);
       },
@@ -54,6 +97,54 @@ function Dashboard() {
     return () => unsubscribe();
   }, []);
 
+  useEffect(() => {
+    let currentYearLoaded = false;
+    let previousYearLoaded = false;
+    let active = true;
+
+    const checkMonthlyLoading = () => {
+      if (active && currentYearLoaded && previousYearLoaded) {
+        setMonthlyLoading(false);
+      }
+    };
+
+    const unsubscribeCurrent = subscribeToMonthlyStats(
+      currentYear,
+      (data) => {
+        if (!active) return;
+        setCurrentYearStats(data);
+        currentYearLoaded = true;
+        checkMonthlyLoading();
+      },
+      (err) => {
+        if (!active) return;
+        setMonthlyError(err.message);
+        setMonthlyLoading(false);
+      }
+    );
+
+    const unsubscribePrevious = subscribeToMonthlyStats(
+      currentYear - 1,
+      (data) => {
+        if (!active) return;
+        setPreviousYearStats(data);
+        previousYearLoaded = true;
+        checkMonthlyLoading();
+      },
+      (err) => {
+        if (!active) return;
+        setMonthlyError(err.message);
+        setMonthlyLoading(false);
+      }
+    );
+
+    return () => {
+      active = false;
+      unsubscribeCurrent();
+      unsubscribePrevious();
+    };
+  }, [currentYear]);
+
   // Calcul des indicateurs globaux
   const totals = useMemo(() => {
     const result = statistics.reduce(
@@ -61,15 +152,54 @@ function Dashboard() {
         tickets: acc.tickets + (Number(event.totalTickets) || 0),
         revenue:
           acc.revenue + (Number(event.totalRevenue) || 0),
+        orders: acc.orders + (Number(event.totalOrders) || 0),
       }),
       {
         tickets: 0,
         revenue: 0,
+        orders: 0,
       }
     );
 
     return result;
   }, [statistics]);
+
+  const monthlyChartData = useMemo(() => {
+    const currentYearByMonth = Array(12).fill(0);
+    const previousYearByMonth = Array(12).fill(0);
+
+    currentYearStats.forEach((item) => {
+      const monthIndex = Number(item.month) - 1;
+      if (monthIndex >= 0 && monthIndex < 12) {
+        currentYearByMonth[monthIndex] +=
+          Number(item.totalTickets) || 0;
+      }
+    });
+
+    const usesDemoData = previousYearStats.length === 0;
+    if (usesDemoData) {
+      previousYearDemoTickets.forEach((tickets, index) => {
+        previousYearByMonth[index] = tickets;
+      });
+    } else {
+      previousYearStats.forEach((item) => {
+        const monthIndex = Number(item.month) - 1;
+        if (monthIndex >= 0 && monthIndex < 12) {
+          previousYearByMonth[monthIndex] +=
+            Number(item.totalTickets) || 0;
+        }
+      });
+    }
+
+    return {
+      usesDemoData,
+      data: monthLabels.map((month, index) => ({
+        month,
+        currentYearTickets: currentYearByMonth[index],
+        previousYearTickets: previousYearByMonth[index],
+      })),
+    };
+  }, [currentYearStats, previousYearStats]);
 
   // Classement des événements
   const topEvents = useMemo(() => {
@@ -142,7 +272,20 @@ if (error) {
           <div className="header-right">
             <span className="live-status">
               <span className="status-dot"></span>
-              Données en direct
+              <span>
+                Données en direct
+                <small>
+                  {lastSyncedAt
+                    ? `Dernière synchro : ${new Intl.DateTimeFormat(
+                        "fr-CH",
+                        {
+                          dateStyle: "short",
+                          timeStyle: "medium",
+                        }
+                      ).format(lastSyncedAt)}`
+                    : "En attente de synchronisation"}
+                </small>
+              </span>
             </span>
           </div>
         </header>
@@ -162,6 +305,13 @@ if (error) {
             title="Recettes totales"
             value={formatCurrency(totals.revenue)}
             color="orange"
+          />
+
+          <StatCard
+            icon={<Ticket />}
+            title="Panier moyen"
+            value={formatBasket(totals.tickets, totals.orders)}
+            color="blue"
           />
 
         </section>
@@ -261,6 +411,62 @@ if (error) {
             </div>
           </div>
 
+        </section>
+
+        <section className="panel monthly-panel">
+          <div className="panel-header">
+            <div>
+              <h2>
+                <CalendarDays size={21} />
+                Ventes mensuelles : {currentYear} vs {currentYear - 1}
+              </h2>
+              <p>Nombre de billets vendus par mois</p>
+            </div>
+          </div>
+
+          {monthlyLoading ? (
+            <p className="empty-state">Chargement des statistiques mensuelles...</p>
+          ) : monthlyError ? (
+            <p className="dashboard-message error">
+              Erreur des statistiques mensuelles : {monthlyError}
+            </p>
+          ) : (
+            <>
+              <div className="chart-container">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={monthlyChartData.data}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                    <XAxis dataKey="month" />
+                    <YAxis allowDecimals={false} />
+                    <Tooltip formatter={(value) => [formatNumber(value), "Billets"]} />
+                    <Legend />
+                    <Bar
+                      dataKey="currentYearTickets"
+                      name={`${currentYear} (réel)`}
+                      fill="#7040d5"
+                      radius={[4, 4, 0, 0]}
+                    />
+                    <Bar
+                      dataKey="previousYearTickets"
+                      name={
+                        monthlyChartData.usesDemoData
+                          ? `${currentYear - 1} (démonstration)`
+                          : `${currentYear - 1}`
+                      }
+                      fill="#38a169"
+                      radius={[4, 4, 0, 0]}
+                    />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+              {monthlyChartData.usesDemoData && (
+                <p className="demo-data-note">
+                  Données N-1 simulées pour la démonstration : aucun historique
+                  de l’année précédente n’est disponible dans Firestore.
+                </p>
+              )}
+            </>
+          )}
         </section>
 
         {/* TOP EVENEMENTS */}

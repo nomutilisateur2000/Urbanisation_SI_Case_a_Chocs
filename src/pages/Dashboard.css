@@ -43,6 +43,13 @@
   font-size: 13px;
 }
 
+.live-status small {
+  display: block;
+  margin-top: 3px;
+  color: #77758f;
+  font-size: 11px;
+}
+
 .status-dot {
   width: 9px;
   height: 9px;
@@ -57,7 +64,7 @@
 
 .stats-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
   margin-bottom: 25px;
 }
@@ -183,6 +190,16 @@
 .chart-container {
   width: 100%;
   height: 300px;
+}
+
+.monthly-panel {
+  margin-bottom: 20px;
+}
+
+.demo-data-note {
+  margin-top: 8px;
+  color: #8a5a00;
+  font-size: 12px;
 }
 
 

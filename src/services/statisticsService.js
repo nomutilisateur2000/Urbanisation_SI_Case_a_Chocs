@@ -7,7 +7,7 @@ import {
   where,
 } from "firebase/firestore";
 
-import { db } from "../firestore/config";
+import { db } from "../firebase";
 
 // Statistiques globales des événements
 export function subscribeToEventStats(callback, onError) {
@@ -29,6 +29,28 @@ export function subscribeToEventStats(callback, onError) {
       if (onError) {
         onError(error);
       }
+    }
+  );
+}
+
+// Statistiques mensuelles de l'année demandée, tous événements confondus côté UI.
+export function subscribeToMonthlyStats(year, callback, onError) {
+  const statsRef = collection(db, "monthlyStats");
+  const q = query(statsRef, where("year", "==", year));
+
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      callback(
+        snapshot.docs.map((doc) => ({
+          id: doc.id,
+          ...doc.data(),
+        }))
+      );
+    },
+    (error) => {
+      console.error("Erreur statistiques mensuelles :", error);
+      if (onError) onError(error);
     }
   );
 }

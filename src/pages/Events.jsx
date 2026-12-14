@@ -48,10 +48,19 @@ const formatCurrency = (value) =>
     maximumFractionDigits: 2,
   }).format(value);
 
+const formatBasket = (tickets, orders) =>
+  orders > 0
+    ? `${new Intl.NumberFormat("fr-CH", {
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1,
+      }).format(tickets / orders)} billets / commande`
+    : "—";
+
 function Events() {
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [lastSyncedAt, setLastSyncedAt] = useState(null);
 
   const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState("tickets");
@@ -65,6 +74,26 @@ function Events() {
 
   // Événement actuellement sélectionné
   const [selectedEvent, setSelectedEvent] = useState(null);
+
+  const cumulativeDailyStats = useMemo(() => {
+    return [...dailyStats]
+      .sort((a, b) => a.date.localeCompare(b.date))
+      .reduce((accumulator, item) => {
+        const previousTotal =
+          accumulator.length > 0
+            ? accumulator[accumulator.length - 1].cumulativeTickets
+            : 0;
+
+        return [
+          ...accumulator,
+          {
+            ...item,
+            cumulativeTickets:
+              previousTotal + (Number(item.tickets) || 0),
+          },
+        ];
+      }, []);
+  }, [dailyStats]);
 
   // Récupération des statistiques depuis Firestore
   
@@ -137,6 +166,12 @@ useEffect(() => {
     (data) => {
       console.log("Événements récupérés :", data);
       setEvents(data);
+      setLastSyncedAt(new Date());
+      setSelectedEvent((current) =>
+        current
+          ? data.find((event) => event.eventId === current.eventId) || current
+          : null
+      );
       setLoading(false);
       setError(null);
     },
@@ -209,10 +244,12 @@ useEffect(() => {
 
         revenue:
           acc.revenue + (Number(event.totalRevenue) || 0),
+        orders: acc.orders + (Number(event.totalOrders) || 0),
       }),
       {
         tickets: 0,
         revenue: 0,
+        orders: 0,
       }
     );
   }, [events]);
@@ -292,6 +329,7 @@ useEffect(() => {
 
     const tickets = Number(event.totalTickets) || 0;
     const revenue = Number(event.totalRevenue) || 0;
+    const orders = Number(event.totalOrders) || 0;
     return (
       <div className="app-layout">
         <Sidebar />
@@ -356,6 +394,18 @@ useEffect(() => {
                 </strong>
               </div>
 
+              <div className="details-stat-card">
+                <div className="detail-stat-icon blue">
+                  <Ticket size={22} />
+                </div>
+
+                <span>Panier moyen</span>
+
+                <strong>
+                  {formatBasket(tickets, orders)}
+                </strong>
+              </div>
+
             </section>
 
             {/* Analyse */}
@@ -412,6 +462,39 @@ useEffect(() => {
                   ) : (
                     <p className="chart-empty">
                       Aucune vente quotidienne disponible.
+                    </p>
+                  )}
+                </div>
+
+                <div className="chart-card">
+                  <div className="chart-heading">
+                    <div>
+                      <h3>Évolution cumulée des ventes</h3>
+                      <p>Total de billets vendus depuis le début du suivi</p>
+                    </div>
+                    <Ticket size={22} />
+                  </div>
+
+                  {cumulativeDailyStats.length > 0 ? (
+                    <ResponsiveContainer width="100%" height={300}>
+                      <LineChart data={cumulativeDailyStats}>
+                        <CartesianGrid strokeDasharray="3 3" />
+                        <XAxis dataKey="date" />
+                        <YAxis allowDecimals={false} />
+                        <Tooltip />
+                        <Line
+                          type="monotone"
+                          dataKey="cumulativeTickets"
+                          name="Billets cumulés"
+                          stroke="#805ad5"
+                          strokeWidth={3}
+                          dot={{ r: 3 }}
+                        />
+                      </LineChart>
+                    </ResponsiveContainer>
+                  ) : (
+                    <p className="chart-empty">
+                      Aucune donnée quotidienne disponible.
                     </p>
                   )}
                 </div>
@@ -525,9 +608,29 @@ useEffect(() => {
               </p>
             </div>
 
-            <div className="events-count">
-              <CalendarDays size={18} />
-              {events.length} événements
+            <div className="events-header-meta">
+              <div className="events-count">
+                <CalendarDays size={18} />
+                {events.length} événements
+              </div>
+
+              <span className="events-live-status">
+                <span className="status-dot"></span>
+                <span>
+                  Données en direct
+                  <small>
+                    {lastSyncedAt
+                      ? `Dernière synchro : ${new Intl.DateTimeFormat(
+                          "fr-CH",
+                          {
+                            dateStyle: "short",
+                            timeStyle: "medium",
+                          }
+                        ).format(lastSyncedAt)}`
+                      : "En attente de synchronisation"}
+                  </small>
+                </span>
+              </span>
             </div>
           </header>
 
@@ -544,6 +647,19 @@ useEffect(() => {
 
                 <strong>
                   {formatNumber(totals.tickets)}
+                </strong>
+              </div>
+            </div>
+
+            <div className="events-summary-card">
+              <div className="summary-icon purple">
+                <Ticket />
+              </div>
+
+              <div>
+                <span>Panier moyen</span>
+                <strong>
+                  {formatBasket(totals.tickets, totals.orders)}
                 </strong>
               </div>
             </div>
@@ -648,6 +764,7 @@ useEffect(() => {
                       <th>Événement</th>
                       <th>Billets vendus</th>
                       <th>Recettes</th>
+                      <th>Panier moyen</th>
                       <th>Part des recettes</th>
                       <th></th>
                     </tr>
@@ -714,6 +831,15 @@ useEffect(() => {
                           <td>
                             <strong className="revenue-value">
                               {formatCurrency(revenue)}
+                            </strong>
+                          </td>
+
+                          <td>
+                            <strong>
+                              {formatBasket(
+                                tickets,
+                                Number(event.totalOrders) || 0
+                              )}
                             </strong>
                           </td>
 

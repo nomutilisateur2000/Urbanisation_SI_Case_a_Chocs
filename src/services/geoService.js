@@ -4,7 +4,7 @@ import {
   onSnapshot,
 } from "firebase/firestore";
 
-import { db } from "../firestore/config";
+import { db } from "../firebase";
 
 /**
  * Répartit les billets par commune à partir des codes postaux.

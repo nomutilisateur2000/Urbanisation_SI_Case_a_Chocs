@@ -1,6 +1,6 @@
 
 import { collection, onSnapshot } from "firebase/firestore";
-import { db } from "../firestore/config";
+import { db } from "../firebase";
 
 export function getTickets(callback) {
   try {
