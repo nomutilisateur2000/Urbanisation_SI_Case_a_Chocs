@@ -1,8 +1,8 @@
-
-const { onRequest } = require("firebase-functions/v2/https");
-const { defineSecret } = require("firebase-functions/params");
-const admin = require("firebase-admin");
-const crypto = require("crypto");
+import { onRequest } from "firebase-functions/v2/https";
+import { defineSecret } from "firebase-functions/params";
+import admin from "firebase-admin";
+import crypto from "crypto";
+import { Buffer } from "buffer";
 
 // Initialisation Firebase
 admin.initializeApp();
@@ -164,29 +164,6 @@ function hashTicketNumber(ticketNumber) {
     .digest("hex");
 }
 
-function hashDailyBuyerOrder(ticket, dateKey) {
-  const buyer = ticket.buyer || {};
-  const buyerIdentity = [
-    buyer.firstName,
-    buyer.lastName,
-    buyer.postcode,
-  ].map((value) => String(value || "").trim().toLocaleLowerCase("fr-CH"));
-
-  return crypto
-    .createHash("sha256")
-    .update(
-      JSON.stringify({
-        eventId: ticket.eventId,
-        dateKey,
-        buyerIdentity:
-          buyerIdentity.some(Boolean) ? buyerIdentity : null,
-        ticketNumber:
-          buyerIdentity.some(Boolean) ? null : ticket.ticketNumber,
-      })
-    )
-    .digest("hex");
-}
-
 // =====================================================
 // 4. DETERMINATION DES PERIODES STATISTIQUES
 // =====================================================
@@ -300,10 +277,6 @@ async function handleTicketCreated(payload) {
     .collection("monthlyStats")
     .doc(`${eventId}_${periods.monthKey}`);
 
-  const dailyBuyerOrderRef = db
-    .collection("eventBuyerDailyOrders")
-    .doc(hashDailyBuyerOrder(ticket, periods.dateKey));
-
   // =================================================
   // TRANSACTION FIRESTORE
   // =================================================
@@ -321,8 +294,6 @@ async function handleTicketCreated(payload) {
 
       return { duplicate: true };
     }
-
-    const dailyBuyerOrderDoc = await transaction.get(dailyBuyerOrderRef);
 
     // Lecture des statistiques globales
     const eventStatsDoc = await transaction.get(eventStatsRef);
@@ -347,17 +318,6 @@ async function handleTicketCreated(payload) {
     const totalRevenueCents =
       (previousStats.totalRevenueCents || 0) +
       revenueCents;
-    const totalOrders =
-      (Number(previousStats.totalOrders) || 0) +
-      (dailyBuyerOrderDoc.exists ? 0 : 1);
-
-    if (!dailyBuyerOrderDoc.exists) {
-      transaction.create(dailyBuyerOrderRef, {
-        eventId,
-        date: periods.dateKey,
-        createdAt: admin.firestore.FieldValue.serverTimestamp(),
-      });
-    }
 
     // 1. Enregistrement du billet
     transaction.create(ticketRef, {
@@ -377,7 +337,6 @@ async function handleTicketCreated(payload) {
       eventName: ticket.eventName,
 
       totalTickets,
-      totalOrders,
       totalRevenueCents,
       totalRevenue: totalRevenueCents / 100,
 
@@ -394,11 +353,6 @@ async function handleTicketCreated(payload) {
 
       totalTickets:
         admin.firestore.FieldValue.increment(1),
-
-      totalOrders:
-        admin.firestore.FieldValue.increment(
-          dailyBuyerOrderDoc.exists ? 0 : 1
-        ),
 
       totalRevenueCents:
         admin.firestore.FieldValue.increment(revenueCents),
@@ -418,11 +372,6 @@ async function handleTicketCreated(payload) {
       totalTickets:
         admin.firestore.FieldValue.increment(1),
 
-      totalOrders:
-        admin.firestore.FieldValue.increment(
-          dailyBuyerOrderDoc.exists ? 0 : 1
-        ),
-
       totalRevenueCents:
         admin.firestore.FieldValue.increment(revenueCents),
 
@@ -441,11 +390,6 @@ async function handleTicketCreated(payload) {
 
       totalTickets:
         admin.firestore.FieldValue.increment(1),
-
-      totalOrders:
-        admin.firestore.FieldValue.increment(
-          dailyBuyerOrderDoc.exists ? 0 : 1
-        ),
 
       totalRevenueCents:
         admin.firestore.FieldValue.increment(revenueCents),
@@ -487,7 +431,7 @@ async function handleTicketCreated(payload) {
 // 6. RECEPTION DES WEBHOOKS PETZI
 // =====================================================
 
-exports.petziWebhook = onRequest(
+export const petziWebhook = onRequest(
   {
     region: REGION,
     secrets: [petziSecret],

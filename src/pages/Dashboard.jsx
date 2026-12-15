@@ -307,13 +307,6 @@ if (error) {
             color="orange"
           />
 
-          <StatCard
-            icon={<Ticket />}
-            title="Panier moyen"
-            value={formatBasket(totals.tickets, totals.orders)}
-            color="blue"
-          />
-
         </section>
 
         {/* GRAPHIQUE ET INFORMATIONS */}

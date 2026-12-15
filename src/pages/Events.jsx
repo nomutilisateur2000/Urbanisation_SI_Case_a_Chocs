@@ -394,18 +394,6 @@ useEffect(() => {
                 </strong>
               </div>
 
-              <div className="details-stat-card">
-                <div className="detail-stat-icon blue">
-                  <Ticket size={22} />
-                </div>
-
-                <span>Panier moyen</span>
-
-                <strong>
-                  {formatBasket(tickets, orders)}
-                </strong>
-              </div>
-
             </section>
 
             {/* Analyse */}
@@ -652,19 +640,6 @@ useEffect(() => {
             </div>
 
             <div className="events-summary-card">
-              <div className="summary-icon purple">
-                <Ticket />
-              </div>
-
-              <div>
-                <span>Panier moyen</span>
-                <strong>
-                  {formatBasket(totals.tickets, totals.orders)}
-                </strong>
-              </div>
-            </div>
-
-            <div className="events-summary-card">
               <div className="summary-icon green">
                 <Banknote />
               </div>
@@ -764,7 +739,6 @@ useEffect(() => {
                       <th>Événement</th>
                       <th>Billets vendus</th>
                       <th>Recettes</th>
-                      <th>Panier moyen</th>
                       <th>Part des recettes</th>
                       <th></th>
                     </tr>
@@ -831,15 +805,6 @@ useEffect(() => {
                           <td>
                             <strong className="revenue-value">
                               {formatCurrency(revenue)}
-                            </strong>
-                          </td>
-
-                          <td>
-                            <strong>
-                              {formatBasket(
-                                tickets,
-                                Number(event.totalOrders) || 0
-                              )}
                             </strong>
                           </td>
 
