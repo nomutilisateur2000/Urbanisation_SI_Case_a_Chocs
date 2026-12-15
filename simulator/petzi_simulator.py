@@ -23,9 +23,7 @@ def generate_random_string(length=12):
 
 
 def make_header(body, secret):
-    unix_timestamp = str(
-        int(datetime.datetime.now(datetime.timezone.utc).timestamp())
-    )
+    unix_timestamp = str(datetime.datetime.timestamp(datetime.datetime.now())).split('.')[0]
     body_to_sign = f'{unix_timestamp}.{body}'.encode()
     digest = hmac.new(secret.encode(), body_to_sign, "sha256").hexdigest()
     # Set the headers for the POST request
@@ -119,9 +117,6 @@ if __name__ == "__main__":
     '''
     data_dict = json.loads(data)
     data_dict["details"]["ticket"]["number"] = generate_random_string()
-    data_dict["details"]["ticket"]["generatedAt"] = (
-        datetime.datetime.now(datetime.timezone.utc).isoformat()
-    )
     data = json.dumps(data_dict, indent=4)
     # Make the POST request
     make_post_request(args.url, data, args.secret)
